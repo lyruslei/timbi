@@ -443,6 +443,11 @@ input:focus, input:focus-visible { outline: none; }
 .food-list .food-kcal { color: var(--lime); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .food-list .menu-button { background: transparent; color: var(--gray); padding: 0.25rem 0.5rem; font-size: 1.2rem; line-height: 1; }
 .food-list input[type="checkbox"] { width: 1.3rem; height: 1.3rem; accent-color: var(--lime); flex: none; }
+.food-list li.tappable { cursor: pointer; }
+.food-facts { list-style: none; margin: 0 0 1rem; padding: 0; }
+.food-facts li { display: flex; justify-content: space-between; padding: 0.35rem 0; border-top: 1px solid var(--card-raised); font-variant-numeric: tabular-nums; }
+.food-facts li:first-child { border-top: 0; }
+.food-facts li span:last-child { font-weight: 700; }
 .food-empty { color: var(--gray); }
 
 .select-bar {

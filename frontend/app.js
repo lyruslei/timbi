@@ -622,9 +622,10 @@ function renderFoods() {
       menu.type = 'button';
       menu.className = 'menu-button';
       menu.textContent = '⋯';
-      menu.setAttribute('aria-label', `Options for ${e.food}`);
-      menu.addEventListener('click', () => openFoodMenu(e));
+      menu.setAttribute('aria-label', `Details for ${e.food}`);
       li.append(menu);
+      li.classList.add('tappable');
+      li.addEventListener('click', () => openFoodMenu(e));
     }
     list.append(li);
   }
@@ -855,7 +856,21 @@ $('select-button').addEventListener('click', () => {
 let menuFood = null;
 function openFoodMenu(entry) {
   menuFood = entry;
-  $('food-dialog-title').textContent = entry.food;
+  $('food-dialog-title').textContent = entry.qty && entry.qty !== 1 ? `${entry.food} ×${entry.qty}` : entry.food;
+  const facts = [
+    ['Calories', `${fmt(entry.kcal)} kcal`],
+    ...['protein', 'carbs', 'fat'].map((k) => [k[0].toUpperCase() + k.slice(1), typeof entry[k] === 'number' ? `${fmt(entry[k])}g` : '—']),
+    ...nutrientRows(entry).map((r) => [r.label, r.text]),
+  ];
+  $('food-facts').replaceChildren(...facts.map(([label, value]) => {
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    name.textContent = label;
+    const val = document.createElement('span');
+    val.textContent = value;
+    li.append(name, val);
+    return li;
+  }));
   $('food-dialog').showModal();
 }
 $('food-cancel').addEventListener('click', () => $('food-dialog').close());

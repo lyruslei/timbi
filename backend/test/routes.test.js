@@ -21,7 +21,7 @@ test('today: returns totals, goals, messages for the day', async () => {
   assert.deepEqual(body.totals, { kcal: 100, protein: 5, carbs: 10, fat: 2 });
   assert.deepEqual(body.goals, goals);
   assert.deepEqual(body.messages, [{ role: 'user', text: 'egg' }]);
-  assert.deepEqual(body.entries, [{ id: 7, food: 'Egg', qty: 1, kcal: 100 }]);
+  assert.deepEqual(body.entries, [{ id: 7, food: 'Egg', qty: 1, kcal: 100, protein: 5, carbs: 10, fat: 2, fiber: 1, sugar: 0, sat_fat: 1, sodium: 70, cholesterol: 180, potassium: 60 }]);
   assert.deepEqual(body.nutrients, { fiber: 1, sugar: 0, sat_fat: 1, sodium: 70, cholesterol: 180, potassium: 60, partial: false });
 });
 test('today: empty day is zeros', async () => {

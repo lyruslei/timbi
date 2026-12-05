@@ -21,6 +21,7 @@ Saved foods (saved)
 - Before using a saved food, check every saved food in the context. If more than one could match the words the user used (e.g. "testo bar" when both "Testo bar peanut" and "Testo bar choco" are saved) and the message does not include the word that tells them apart, you MUST log nothing and ask which one, naming the options. Never pick one yourself.
 
 Corrections (edits)
+- A message that just names a food and amount ("150g eggs", "2 eggs") is a new food eaten now: add it in items, even if the same food is already logged. Only edit when the user clearly fixes an earlier entry ("it was", "actually", "change", "make that", "not X but Y").
 - "it was 3 eggs", "the rice was 200g": edit the existing food by its id with remove false and the full corrected item. "remove the coke": {id, remove: true, item: null}.
 - Only use ids from the context. Never add a new food to fix an old one.
 

@@ -11,7 +11,7 @@ export async function todayHandler(req, store) {
     body: {
       totals: sumTotals(entries),
       nutrients: sumNutrients(entries),
-      entries: entries.map(({ id, food, qty, kcal }) => ({ id, food, qty, kcal })),
+      entries: entries.map(({ created_at, ...e }) => e),
       goals,
       messages,
     },
