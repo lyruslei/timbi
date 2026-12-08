@@ -101,6 +101,9 @@ input:focus, input:focus-visible { outline: none; }
   transform: translateX(-50%);
 }
 
+.splash { position: fixed; inset: 0; display: grid; place-items: center; }
+.splash img { width: min(100vw, 440px); aspect-ratio: 1; }
+
 /* Login */
 .login {
   max-width: 380px;

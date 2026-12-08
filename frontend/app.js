@@ -922,5 +922,6 @@ async function moveFoods(ids, day) {
 
 // ---------- Start ----------
 
+$('splash').remove();
 if (getToken()) showApp();
 else showLogin();
