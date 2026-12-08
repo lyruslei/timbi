@@ -20,7 +20,10 @@ let macroChart;
 
 // ---------- Views ----------
 
+const hideSplash = () => $('splash').classList.add('gone');
+
 function showLogin() {
+  hideSplash();
   $('app-view').hidden = true;
   $('login-view').hidden = false;
   $('password').focus();
@@ -143,6 +146,7 @@ function renderDay(data) {
   if (data.messages.length) data.messages.forEach((m) => addMessage(m.role, m.text, '', false));
   else showEmptyChat();
   renderTotals(data.totals, data.goals);
+  hideSplash();
 }
 
 async function loadDay(day) {
@@ -922,6 +926,6 @@ async function moveFoods(ids, day) {
 
 // ---------- Start ----------
 
-$('splash').remove();
+setTimeout(hideSplash, 1500);
 if (getToken()) showApp();
 else showLogin();

@@ -8,9 +8,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <style>
+    @keyframes appear { from { opacity: 0; } }
     html, body { margin: 0; background: #000000; }
     body { position: fixed; inset: 0; display: grid; place-items: center; }
-    img { width: min(100vw, 440px); aspect-ratio: 1; }
+    img { width: min(100vw, 440px); aspect-ratio: 1; animation: appear 250ms ease-out; }
+    @media (prefers-reduced-motion: reduce) { img { animation: none; } }
   </style>
 </head>
 <body>

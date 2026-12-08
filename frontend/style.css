@@ -101,7 +101,8 @@ input:focus, input:focus-visible { outline: none; }
   transform: translateX(-50%);
 }
 
-.splash { position: fixed; inset: 0; display: grid; place-items: center; }
+.splash { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--black); transition: opacity 250ms ease-out, visibility 250ms; }
+.splash.gone { opacity: 0; visibility: hidden; }
 .splash img { width: min(100vw, 440px); aspect-ratio: 1; }
 
 /* Login */
