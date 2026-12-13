@@ -27,8 +27,14 @@ export function createStore(supabase) {
         .eq('day', day).order('created_at').order('id'));
     },
     async getEntriesRange(fromDay, toDay) {
-      return must(await supabase.from('entries').select('day, kcal, protein, carbs, fat, fiber, sugar, sat_fat, sodium, cholesterol, potassium')
-        .gte('day', fromDay).lte('day', toDay).limit(5000));
+      const rows = [];
+      let page;
+      do {
+        page = must(await supabase.from('entries').select('day, kcal, protein, carbs, fat, fiber, sugar, sat_fat, sodium, cholesterol, potassium')
+          .gte('day', fromDay).lte('day', toDay).order('id').range(rows.length, rows.length + 999));
+        rows.push(...page);
+      } while (page.length === 1000);
+      return rows;
     },
     // One transaction: see log_turn_v2 in supabase/schema.sql.
     async logTurnV2({ logDay, msgDay, items, copyIds, removeIds, updates, goals, messages }) {

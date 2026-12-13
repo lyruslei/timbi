@@ -544,6 +544,14 @@ input:focus, input:focus-visible { outline: none; }
 .seg-btn { flex: 1; background: transparent; color: var(--gray); padding: 0.55rem 0; font-size: 0.95rem; }
 .seg-btn[aria-pressed="true"] { background: var(--lime); color: var(--black); }
 #details-title { margin-bottom: 0.4rem; }
+.range-pills { margin: 0.3rem 0 0; }
+.range-pills .pill { flex: 1; padding: 0.55rem 0; white-space: nowrap; }
+.range-row { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+.range-row .text-button { padding: 0; }
+#range-results { padding-bottom: 0; }
+.range-protein { margin: 0; }
+.range-protein b { color: var(--lime); }
+#range-protein-avg, #range-logged { margin-top: 0.2rem; }
 .day-step { display: flex; align-items: center; justify-content: space-between; }
 .day-step .icon-button { margin: 0; color: var(--white); }
 .day-step .icon-button:disabled { color: #3A3A3C; }

@@ -5,6 +5,7 @@ import { nutrientRows, macroRows } from './lib/nutrition.js';
 import { shrinkImage } from './lib/image.js';
 import * as cache from './lib/cache.js';
 import { weekStart, weekTitle, weekClock, weekMacros, dayColumns, goalLinePct, hitLine, weekNutrients } from './lib/week.js';
+import { rangeDates, rangeError, rangeLabel, rangeSummary } from './lib/range.js';
 
 const $ = (id) => document.getElementById(id);
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -676,21 +677,24 @@ async function loadDetails() {
 // ---------- Nutrients tab: Today / This week ----------
 
 const MODE_KEY = 'timbi.nutriMode';
-let nutriMode = (() => { try { return localStorage.getItem(MODE_KEY) === 'week' ? 'week' : 'today'; } catch { return 'today'; } })();
+let nutriMode = (() => { try { const saved = localStorage.getItem(MODE_KEY); return ['week', 'dates'].includes(saved) ? saved : 'today'; } catch { return 'today'; } })();
 
 function setNutriMode(mode) {
   nutriMode = mode;
   try { localStorage.setItem(MODE_KEY, mode); } catch { /* just not remembered */ }
   $('mode-today').setAttribute('aria-pressed', String(mode === 'today'));
   $('mode-week').setAttribute('aria-pressed', String(mode === 'week'));
-  $('details-title').textContent = mode === 'today' ? 'Nutrition' : 'Nutrients this week';
+  $('mode-dates').setAttribute('aria-pressed', String(mode === 'dates'));
+  $('details-title').textContent = { today: 'Nutrition', week: 'Nutrients this week', dates: 'Nutrition by date' }[mode];
   $('nutri-today').hidden = mode !== 'today';
   $('nutri-week').hidden = mode !== 'week';
+  $('nutri-dates').hidden = mode !== 'dates';
   selecting = false;
   chosen.clear();
   $('select-bar').hidden = true;
   if (mode === 'today') loadDetails();
-  else loadNutriWeek();
+  else if (mode === 'week') loadNutriWeek();
+  else loadRange();
 }
 
 function openNutrients(mode = nutriMode) {
@@ -700,6 +704,7 @@ function openNutrients(mode = nutriMode) {
 
 $('mode-today').addEventListener('click', () => setNutriMode('today'));
 $('mode-week').addEventListener('click', () => setNutriMode('week'));
+$('mode-dates').addEventListener('click', () => setNutriMode('dates'));
 $('more-button').addEventListener('click', () => { nutriMode = 'today'; showTab('nutrients'); });
 $('prev-day').addEventListener('click', () => { selectDay(addDays(selectedDay, -1)); setStatus(''); loadDetails(); });
 $('next-day').addEventListener('click', () => {
@@ -734,6 +739,78 @@ async function loadNutriWeek() {
     if (ex.status !== 401) { st.textContent = "Couldn't load this week. Check your connection and try again."; st.hidden = false; }
   }
 }
+
+const RANGE_KEY = 'timbi.nutriRange';
+let rangeChoice = (() => { try { return JSON.parse(localStorage.getItem(RANGE_KEY)) ?? { days: 7 }; } catch { return { days: 7 }; } })();
+const rangeForm = $('range-form');
+
+function setRange(choice) {
+  rangeChoice = choice;
+  try { localStorage.setItem(RANGE_KEY, JSON.stringify(choice)); } catch {}
+  loadRange();
+}
+
+function openRange() {
+  const { from, to } = rangeDates(rangeChoice, today());
+  rangeForm.elements.from.value = from;
+  rangeForm.elements.to.value = to;
+  rangeForm.elements.from.max = rangeForm.elements.to.max = today();
+  $('range-error').hidden = true;
+  $('range-dialog').showModal();
+}
+
+function rangeRow({ label, text, avg }) {
+  const li = barRow({ label, text, refText: avg }, text === '—');
+  li.querySelector('.bar-track').remove();
+  return li;
+}
+
+async function loadRange() {
+  const choice = rangeChoice;
+  const range = rangeDates(choice, today());
+  const st = $('range-status');
+  for (const b of document.querySelectorAll('[data-days]')) {
+    const active = Number(b.dataset.days) === choice.days;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+  }
+  $('range-custom').classList.toggle('active', !choice.days);
+  $('range-custom').setAttribute('aria-pressed', String(!choice.days));
+  $('range-label').textContent = rangeLabel(range);
+  $('range-results').hidden = true;
+  st.textContent = 'Loading...';
+  st.hidden = false;
+  try {
+    const data = await api(`/api/range?from=${range.from}&to=${range.to}`);
+    if (choice !== rangeChoice) return;
+    const s = rangeSummary(data, range);
+    $('range-protein').textContent = s.protein.text;
+    $('range-protein-avg').textContent = s.protein.avg && `${s.protein.avg} per logged day`;
+    $('range-logged').textContent = s.logged;
+    $('range-macros').replaceChildren(...s.macros.map(rangeRow));
+    $('range-nutrients').replaceChildren(...s.nutrients.map(rangeRow));
+    $('range-note').hidden = !s.partial;
+    $('range-results').hidden = false;
+    st.hidden = true;
+  } catch (ex) {
+    if (choice === rangeChoice && ex.status !== 401) st.textContent = "Couldn't load these dates. Check your connection and try again.";
+  }
+}
+
+for (const b of document.querySelectorAll('[data-days]')) b.addEventListener('click', () => setRange({ days: Number(b.dataset.days) }));
+$('range-custom').addEventListener('click', openRange);
+$('range-change').addEventListener('click', openRange);
+$('range-cancel').addEventListener('click', () => $('range-dialog').close());
+rangeForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const range = { from: rangeForm.elements.from.value, to: rangeForm.elements.to.value };
+  const error = rangeError(range, today());
+  $('range-error').textContent = error;
+  $('range-error').hidden = !error;
+  if (error) return;
+  $('range-dialog').close();
+  setRange(range);
+});
 
 // ---------- Week tab ----------
 
