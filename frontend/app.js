@@ -6,6 +6,7 @@ import { shrinkImage } from './lib/image.js';
 import * as cache from './lib/cache.js';
 import { weekStart, weekTitle, weekClock, weekMacros, dayColumns, goalLinePct, hitLine, weekNutrients } from './lib/week.js';
 import { rangeDates, rangeError, rangeLabel, rangeSummary } from './lib/range.js';
+import { parseGrams, amountOk, scaleFood, piecesText } from './lib/quickadd.js';
 
 const $ = (id) => document.getElementById(id);
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -1000,6 +1001,148 @@ async function moveFoods(ids, day) {
     if (ex.status !== 401) setStatus("Couldn't move that. Check your connection and try again.");
   }
 }
+
+const quickDialog = $('quick-dialog');
+const QUICK_EMPTY = { yesterday: 'Nothing logged the day before.', often: 'Nothing logged in the last 30 days.', saved: 'No saved foods yet.' };
+const QUICK_TICK = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let quickRun = 0;
+let quickTab = 'yesterday';
+let quickData = null;
+let quickRows = new Map();
+let quickGuessing = false;
+
+const quickChosen = () => [...quickRows.values()].filter((r) => r.on);
+const quickOk = (r) => amountOk(r.food, r.grams);
+const quickKcal = (r) => (quickOk(r) ? r.food.kcal * r.grams / r.food.grams : 0);
+
+function updateQuick() {
+  for (const r of quickRows.values()) {
+    const known = r.food.grams !== null;
+    r.el.classList.toggle('unknown', !known);
+    r.pick.setAttribute('aria-pressed', String(r.on));
+    if (!known) r.info.textContent = quickGuessing ? 'Getting the weight…' : "Couldn't get the weight. Close and try again.";
+    else r.info.textContent = quickOk(r) ? `${fmt(quickKcal(r))} kcal${piecesText(r.food, r.grams)}` : 'Check the amount';
+  }
+  const on = quickChosen();
+  $('quick-add').textContent = on.length ? `Add ${plural(on.length, 'food')}, ${fmt(on.reduce((sum, r) => sum + quickKcal(r), 0))} kcal` : 'Pick a food';
+  $('quick-error').textContent = '';
+}
+
+function quickRow(food) {
+  const el = document.createElement('div');
+  el.className = 'quick-row';
+  el.innerHTML = `<button type="button" class="quick-pick"><span class="quick-tick">${QUICK_TICK}</span><span class="quick-text"><b></b><small></small></span></button><div class="quick-amount"><button type="button">−</button><input inputmode="decimal" autocomplete="off"><span>g</span><button type="button">+</button></div>`;
+  el.querySelector('b').textContent = food.name;
+  const input = el.querySelector('input');
+  const [less, more] = el.querySelectorAll('.quick-amount button');
+  input.setAttribute('aria-label', `${food.name}, grams`);
+  less.setAttribute('aria-label', `Less ${food.name}`);
+  more.setAttribute('aria-label', `More ${food.name}`);
+  const r = { food, el, pick: el.querySelector('.quick-pick'), info: el.querySelector('small'), grams: food.grams, on: false };
+  r.setWeight = (grams) => { food.grams = r.grams = grams; input.value = grams; };
+  if (food.grams !== null) r.setWeight(food.grams);
+  const change = (grams) => { r.grams = grams; r.on = true; updateQuick(); };
+  const step = (by) => { change(Math.max(1, (r.grams || 0) + by)); input.value = Math.round(r.grams * 10) / 10; };
+  r.pick.addEventListener('click', () => { if (food.grams !== null) { r.on = !r.on; updateQuick(); } });
+  input.addEventListener('focus', () => input.select());
+  input.addEventListener('input', () => change(parseGrams(input.value)));
+  less.addEventListener('click', () => step(-10));
+  more.addEventListener('click', () => step(10));
+  return r;
+}
+
+const quickKey = (tab, food) => `${tab === 'saved' ? 'saved' : 'logged'} ${food.name.toLowerCase()}`;
+
+function drawQuick(tab = quickTab) {
+  quickTab = tab;
+  for (const b of quickDialog.querySelectorAll('[data-tab]')) {
+    b.classList.toggle('active', b.dataset.tab === tab);
+    b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
+  }
+  if (!quickData) return;
+  const rows = quickData[tab].map((f) => quickRows.get(quickKey(tab, f)).el);
+  if (!rows.length) rows.push(Object.assign(document.createElement('p'), { className: 'quick-empty', textContent: QUICK_EMPTY[tab] }));
+  $('quick-list').replaceChildren(...rows);
+  updateQuick();
+}
+
+async function openQuick() {
+  if (followToday && selectedDay !== today()) await selectDay(today());
+  const run = ++quickRun;
+  quickData = null;
+  quickRows = new Map();
+  quickGuessing = false;
+  $('quick-before').textContent = selectedDay === today() ? 'Yesterday' : 'Day before';
+  $('quick-list').replaceChildren(Object.assign(document.createElement('p'), { className: 'quick-empty', textContent: 'Loading…' }));
+  drawQuick('yesterday');
+  updateQuick();
+  quickDialog.showModal();
+  let data;
+  try {
+    data = await api(`/api/quickadd?day=${selectedDay}`);
+  } catch (ex) {
+    if (run === quickRun && ex.status !== 401) $('quick-list').firstChild.textContent = "Couldn't load your foods. Close this and try again.";
+    return;
+  }
+  if (run !== quickRun) return;
+  quickData = data;
+  const known = cache.readGrams();
+  for (const tab of ['yesterday', 'often', 'saved']) {
+    for (const f of data[tab]) {
+      f.grams ??= known[`${f.text} ${f.kcal}`] ?? null;
+      if (!quickRows.has(quickKey(tab, f))) quickRows.set(quickKey(tab, f), quickRow(f));
+    }
+  }
+  const missing = [...quickRows.values()].filter((r) => r.food.grams === null).slice(0, 50);
+  quickGuessing = missing.length > 0;
+  drawQuick();
+  if (!quickGuessing) return;
+  try {
+    const { grams } = await api('/api/quickadd', { method: 'PUT', body: { foods: missing.map((r) => ({ text: r.food.text, kcal: r.food.kcal })) } });
+    missing.forEach((r, i) => {
+      if (!grams[i]) return;
+      r.setWeight(grams[i]);
+      known[`${r.food.text} ${r.food.kcal}`] = grams[i];
+    });
+    cache.writeGrams(known);
+  } catch { quickGuessing = false; }
+  if (run !== quickRun) return;
+  quickGuessing = false;
+  updateQuick();
+}
+
+$('quick-button').addEventListener('click', openQuick);
+$('quick-close').addEventListener('click', () => quickDialog.close());
+quickDialog.addEventListener('click', (e) => { if (e.target === quickDialog) quickDialog.close(); });
+for (const b of quickDialog.querySelectorAll('[data-tab]')) b.addEventListener('click', () => drawQuick(b.dataset.tab));
+
+$('quick-add').addEventListener('click', async () => {
+  const button = $('quick-add');
+  const on = quickChosen();
+  if (button.disabled) return;
+  if (!on.length) { $('quick-error').textContent = 'Pick at least one food.'; return; }
+  if (!on.every(quickOk)) { $('quick-error').textContent = 'Enter a realistic amount above 0.'; return; }
+  const day = selectedDay;
+  button.disabled = true;
+  try {
+    const data = await api('/api/quickadd', { method: 'POST', body: { day, today: today(), items: on.map((r) => scaleFood(r.food, r.grams)) } });
+    quickDialog.close();
+    refreshStreak();
+    if (day !== selectedDay) return;
+    addMessage('user', data.text);
+    addMessage('bot', data.reply);
+    renderTotals(data.totals, data.goals);
+    cache.patchDay(day, { user: data.text, ...data });
+  } catch (ex) {
+    if (ex.status !== 401) $('quick-error').textContent = ex.status === 400 ? `${ex.message}.` : "Couldn't add that. Check your connection and try again.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
+const sizeQuickButton = () => $('quick-button').classList.toggle('small', window.innerHeight + window.scrollY < document.documentElement.scrollHeight - 40);
+window.addEventListener('scroll', sizeQuickButton, { passive: true });
+new ResizeObserver(sizeQuickButton).observe($('chat-log'));
 
 // ---------- Start ----------
 

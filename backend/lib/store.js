@@ -30,7 +30,7 @@ export function createStore(supabase) {
       const rows = [];
       let page;
       do {
-        page = must(await supabase.from('entries').select('day, kcal, protein, carbs, fat, fiber, sugar, sat_fat, sodium, cholesterol, potassium')
+        page = must(await supabase.from('entries').select('day, food, qty, kcal, protein, carbs, fat, fiber, sugar, sat_fat, sodium, cholesterol, potassium')
           .gte('day', fromDay).lte('day', toDay).order('id').range(rows.length, rows.length + 999));
         rows.push(...page);
       } while (page.length === 1000);

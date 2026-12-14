@@ -3,7 +3,7 @@
 // the database (today, streak, goals…) start faster.
 import { createClient } from '@supabase/supabase-js';
 import { createStore } from './store.js';
-import { askClaude, CLIENT_OPTIONS } from './claude.js';
+import { askClaude, askGrams, CLIENT_OPTIONS } from './claude.js';
 
 let cached;
 
@@ -14,15 +14,17 @@ export function deps(env = process.env) {
   });
   const model = env.CLAUDE_MODEL || undefined;
   let client;
+  const getClient = async () => {
+    if (!client) {
+      const { default: Anthropic } = await import('@anthropic-ai/sdk');
+      client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, ...CLIENT_OPTIONS });
+    }
+    return client;
+  };
   cached = {
     store: createStore(supabase),
-    ai: async (args) => {
-      if (!client) {
-        const { default: Anthropic } = await import('@anthropic-ai/sdk');
-        client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, ...CLIENT_OPTIONS });
-      }
-      return askClaude(args, { client, model });
-    },
+    ai: async (args) => askClaude(args, { client: await getClient(), model }),
+    guessGrams: async (foods) => askGrams(foods, { client: await getClient(), model }),
   };
   return cached;
 }

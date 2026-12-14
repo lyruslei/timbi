@@ -564,3 +564,39 @@ input:focus, input:focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+.quick-sheet { border: 0; margin: auto auto 0; width: 100%; max-width: 640px; max-height: 88dvh; overflow-y: auto; background: var(--card); color: var(--white); border-radius: 26px 26px 0 0; padding: 1.1rem var(--gutter) calc(1.1rem + env(safe-area-inset-bottom)); }
+.quick-sheet::backdrop { background: rgb(0 0 0 / 0.65); }
+.quick-sheet[open] { animation: quick-up 220ms ease-out; }
+@keyframes quick-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .quick-sheet[open] { animation: none; } }
+.quick-head { display: flex; align-items: center; margin-bottom: 0.8rem; }
+.quick-head h2 { margin: 0; font-size: 1.35rem; font-weight: 700; }
+.quick-head .icon-button { min-width: 44px; min-height: 44px; }
+.quick-sheet .pill { background: var(--card-raised); min-height: 44px; }
+.quick-sheet .pill.active { background: var(--lime); color: var(--black); }
+.quick-sheet .pills { margin-bottom: 0.5rem; }
+.quick-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0; border-top: 1px solid var(--card-raised); }
+.quick-row:first-child { border-top: 0; }
+.quick-pick { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 0.75rem; padding: 0; background: transparent; border-radius: 8px; text-align: left; }
+.quick-tick { flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid var(--gray); display: grid; place-items: center; }
+.quick-tick svg { visibility: hidden; }
+.quick-pick[aria-pressed="true"] .quick-tick { background: var(--lime); border-color: var(--lime); color: var(--black); }
+.quick-pick[aria-pressed="true"] .quick-tick svg { visibility: visible; }
+.quick-text small { display: block; color: var(--gray); font-size: 0.88rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+.quick-amount { flex: none; display: flex; align-items: center; background: var(--card-raised); border-radius: var(--radius-pill); }
+.quick-amount button { width: 44px; height: 44px; padding: 0; background: transparent; font-size: 1.25rem; }
+.quick-amount input { width: 2.6rem; min-height: 44px; padding: 0.2rem 0; border-radius: 0; background: transparent; border-bottom: 2px solid var(--lime); text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.quick-amount span { color: var(--gray); font-size: 0.85rem; width: 0.7rem; }
+#quick-error { min-height: 1.3rem; color: var(--amber); }
+#quick-add { margin-top: 0.3rem; min-height: 50px; }
+.chat-log { padding-bottom: 4.6rem; }
+#quick-button { position: absolute; right: 0; bottom: calc(100% + 0.35rem); height: 54px; min-width: 54px; padding: 0 15px; display: flex; align-items: center; justify-content: center; background: var(--lime); color: var(--black); font-weight: 700; box-shadow: 0 0 0 5px var(--black); transition: transform 120ms ease-out, opacity 150ms; }
+#quick-button svg { flex: none; }
+#quick-button span { overflow: hidden; white-space: nowrap; max-width: 6rem; padding-left: 0.4rem; padding-right: 0.2rem; transition: max-width 200ms ease-out, padding 200ms ease-out, opacity 150ms; }
+#quick-button.small span { max-width: 0; padding: 0; opacity: 0; }
+#quick-button:active { transform: scale(0.95); }
+.dock:has(#chat-input:not(:placeholder-shown)) #quick-button, .dock:has(#photo-chip:not([hidden])) #quick-button { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { #quick-button, #quick-button span { transition: none; } }
+.quick-row.unknown .quick-amount { visibility: hidden; }
+.quick-empty { color: var(--gray); padding: 0.8rem 0; margin: 0; }

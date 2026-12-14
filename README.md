@@ -15,6 +15,7 @@ A mobile-first web app you install to your phone's home screen.
 ## What it does
 
 - **Logging by chat.** Claude estimates calories, protein, carbs and fat, plus fiber, sugar, saturated fat, sodium, cholesterol and potassium. If a portion is unclear, it assumes a typical serving and tells you.
+- **Quick add.** Tap foods from yesterday, the ones you log most, or My foods, change the grams, and add them all at once without typing. Claude is only asked when a food has no weight yet.
 - **Photos.** Snap a nutrition label and timbi reads the numbers exactly as printed, then offers to save the product to My foods. Snap a meal and it estimates. Photos are never stored.
 - **My foods.** Saved products are matched by name even with typos, and amounts are scaled ("70g" of a 35g serving counts as 2 servings). If two saved foods could match, timbi asks which one instead of guessing.
 - **Corrections, repeats and other days.** "It was 3 eggs", "remove the coke", "same breakfast as yesterday", "yesterday I had…" all work.
@@ -38,12 +39,13 @@ No framework on either side.
 frontend/              static app: chat, charts, My foods, settings
   lib/                 API client, offline cache, formatting, image shrinking (tested)
 backend/
-  api/                 one Vercel function per route: login, chat, today, entries, goals, my-foods, streak
+  api/                 one Vercel function per route: login, chat, today, entries, goals, my-foods, quickadd, streak, week, range
   lib/
     claude.js          the only file that talks to Claude: system prompt + JSON schema
     turn.js            checks the AI's reply before anything is saved
     validate.js        number and range rules for every food
     myfoods.js         saved-food validation and typo-tolerant matching
+    quickadd.js        reads grams from food names, builds the Quick add lists
     context.js         what the AI sees, and turning its pointers back into exact numbers
     http.js            route wrapper: CORS, login check, error handling
     auth.js            signed tokens, timing-safe password check

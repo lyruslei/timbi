@@ -83,6 +83,10 @@
     <section id="chat-log" class="chat-log" aria-live="polite" aria-label="Chat"></section>
 
     <div class="dock">
+    <button id="quick-button" type="button" aria-label="Quick add a past food">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <span>Quick add</span>
+    </button>
     <div id="photo-chip" class="photo-chip" hidden>
       <img id="photo-thumb" alt="">
       <span>Photo attached</span>
@@ -247,6 +251,18 @@
   </nav>
 
   <!-- Settings menu -->
+  <dialog id="quick-dialog" class="quick-sheet" aria-labelledby="quick-title">
+    <div class="quick-head"><h2 id="quick-title">Quick add</h2><button id="quick-close" type="button" class="icon-button" aria-label="Close">✕</button></div>
+    <div class="pills" role="group" aria-label="Show foods from">
+      <button type="button" class="pill" data-tab="yesterday" id="quick-before">Yesterday</button>
+      <button type="button" class="pill" data-tab="often">Often</button>
+      <button type="button" class="pill" data-tab="saved">My foods</button>
+    </div>
+    <div id="quick-list" class="quick-list"></div>
+    <p id="quick-error" class="error" role="alert"></p>
+    <button id="quick-add" type="button" class="primary wide">Add</button>
+  </dialog>
+
   <dialog id="menu-dialog" class="sheet" aria-labelledby="menu-title">
     <h2 id="menu-title" class="sheet-title">Settings</h2>
     <div class="sheet-actions">

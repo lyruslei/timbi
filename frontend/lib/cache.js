@@ -2,6 +2,7 @@
 // opening the app can draw them at once while the fresh copy loads.
 const DAY_KEY = 'timbi.lastDay';
 const STREAK_KEY = 'timbi.streak';
+const GRAMS_KEY = 'timbi.grams';
 
 const defaultStore = () => {
   try { return globalThis.localStorage ?? null; } catch { return null; }
@@ -40,6 +41,9 @@ export function writeStreak(day, streak, store = defaultStore()) {
   write(store, STREAK_KEY, { day, streak });
 }
 
+export const readGrams = (store = defaultStore()) => read(store, GRAMS_KEY) ?? {};
+export const writeGrams = (grams, store = defaultStore()) => write(store, GRAMS_KEY, grams);
+
 export function clearCache(store = defaultStore()) {
-  try { store?.removeItem(DAY_KEY); store?.removeItem(STREAK_KEY); } catch { /* ignore */ }
+  try { store?.removeItem(DAY_KEY); store?.removeItem(STREAK_KEY); store?.removeItem(GRAMS_KEY); } catch { /* ignore */ }
 }
